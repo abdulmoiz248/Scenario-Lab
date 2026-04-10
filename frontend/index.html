@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ScenarioLab</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        color: #e8ebf1;
+        background: radial-gradient(circle at top left, #15213f 0%, #090d18 55%, #06080f 100%);
+        min-height: 100vh;
+      }
+
+      .wrap {
+        max-width: 1120px;
+        margin: 28px auto;
+        padding: 0 14px;
+      }
+
+      .header {
+        margin-bottom: 16px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.9rem;
+      }
+
+      .subtitle {
+        margin: 8px 0 0;
+        color: #a6b0c4;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+
+      .card {
+        border: 1px solid #2b395b;
+        background: linear-gradient(180deg, rgba(15, 22, 39, 0.95), rgba(9, 14, 27, 0.95));
+        border-radius: 14px;
+        padding: 14px;
+      }
+
+      label {
+        display: block;
+        margin: 10px 0 6px;
+        color: #bac4d9;
+        font-size: 0.9rem;
+      }
+
+      input,
+      textarea,
+      button {
+        width: 100%;
+        border-radius: 9px;
+        border: 1px solid #3a4b74;
+        background: #0d1426;
+        color: #eef2f8;
+        padding: 10px;
+        font-size: 0.95rem;
+      }
+
+      textarea {
+        min-height: 130px;
+        resize: vertical;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      button {
+        margin-top: 12px;
+        border: none;
+        cursor: pointer;
+        font-weight: 700;
+        background: linear-gradient(90deg, #3c78ff, #6b4bff);
+      }
+
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .status {
+        margin-top: 10px;
+        min-height: 20px;
+        color: #a8b3c8;
+      }
+
+      .progress-wrap {
+        margin-top: 10px;
+      }
+
+      .progress-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.86rem;
+        color: #9fb0d0;
+      }
+
+      .progress-track {
+        margin-top: 6px;
+        height: 10px;
+        border-radius: 99px;
+        background: #1a253f;
+        overflow: hidden;
+      }
+
+      .progress-bar {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #41c2ff, #5f7dff);
+        transition: width 0.2s ease;
+      }
+
+      .ticks {
+        margin-top: 12px;
+        border: 1px solid #2b395b;
+        border-radius: 10px;
+        background: #0d1426;
+        max-height: 260px;
+        overflow: auto;
+        padding: 8px;
+      }
+
+      .tick {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px;
+        border-radius: 8px;
+        margin-bottom: 6px;
+        background: #121c32;
+        color: #9fb0cf;
+        border: 1px solid #25365d;
+      }
+
+      .tick.done {
+        border-color: #245b41;
+        background: #11281f;
+        color: #99ddb8;
+      }
+
+      .tick.active {
+        border-color: #355fcb;
+        background: #13274e;
+        color: #b5ccff;
+      }
+
+      .feed {
+        margin-top: 12px;
+        border: 1px solid #2b395b;
+        border-radius: 10px;
+        background: #0d1426;
+        max-height: 140px;
+        overflow: auto;
+        padding: 10px;
+        color: #c0cbdf;
+        font-size: 0.88rem;
+      }
+
+      .feed div {
+        margin-bottom: 7px;
+      }
+
+      pre {
+        white-space: pre-wrap;
+        margin: 0;
+        max-height: 540px;
+        overflow: auto;
+        border: 1px solid #2b395b;
+        border-radius: 10px;
+        background: #0d1426;
+        padding: 12px;
+      }
+
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 600px) {
+        .row {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="header">
+        <h1>ScenarioLab Realtime Simulator</h1>
+        <p class="subtitle">Track each tick live while your multi-agent simulation runs.</p>
+      </div>
+
+      <div class="layout">
+        <section class="card">
+          <label for="prompt">Scenario Prompt</label>
+          <textarea id="prompt" placeholder="simulate 30 wolves and 100 rabbits for 5 years in a dense forest"></textarea>
+
+          <div class="row">
+            <div>
+              <label for="model">Model (optional)</label>
+              <input id="model" type="text" placeholder="llama-3.3-70b-versatile" />
+            </div>
+            <div>
+              <label for="ticks">Ticks (optional)</label>
+              <input id="ticks" type="number" min="1" max="240" placeholder="3" />
+            </div>
+          </div>
+
+          <button id="runBtn">Run Simulation</button>
+          <div id="status" class="status"></div>
+
+          <div class="progress-wrap">
+            <div class="progress-meta">
+              <span id="progressLabel">0 / 0 ticks</span>
+              <span id="scenarioLabel">Waiting for plan...</span>
+            </div>
+            <div class="progress-track">
+              <div id="progressBar" class="progress-bar"></div>
+            </div>
+          </div>
+
+          <div id="tickBoard" class="ticks"></div>
+          <div id="feed" class="feed"></div>
+        </section>
+
+        <section class="card">
+          <h3 style="margin-top: 0">Final Report</h3>
+          <pre id="output">Final report will appear here.</pre>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      const runBtn = document.getElementById('runBtn');
+      const promptInput = document.getElementById('prompt');
+      const modelInput = document.getElementById('model');
+      const ticksInput = document.getElementById('ticks');
+      const output = document.getElementById('output');
+      const status = document.getElementById('status');
+      const progressLabel = document.getElementById('progressLabel');
+      const scenarioLabel = document.getElementById('scenarioLabel');
+      const progressBar = document.getElementById('progressBar');
+      const tickBoard = document.getElementById('tickBoard');
+      const feed = document.getElementById('feed');
+
+      let totalTicks = 0;
+      let completedTicks = 0;
+      let activeTick = 0;
+
+      function addFeedLine(text) {
+        const line = document.createElement('div');
+        line.textContent = text;
+        feed.prepend(line);
+      }
+
+      function updateProgress() {
+        progressLabel.textContent = `${completedTicks} / ${totalTicks} ticks`;
+        const pct = totalTicks > 0 ? Math.round((completedTicks / totalTicks) * 100) : 0;
+        progressBar.style.width = `${pct}%`;
+      }
+
+      function buildTickBoard(ticks) {
+        tickBoard.innerHTML = '';
+        for (let i = 1; i <= ticks; i++) {
+          const row = document.createElement('div');
+          row.className = 'tick';
+          row.id = `tick-${i}`;
+          row.innerHTML = `<span>Tick ${i}</span><span>Pending</span>`;
+          tickBoard.appendChild(row);
+        }
+      }
+
+      function setTickState(tick, stateText, className) {
+        const row = document.getElementById(`tick-${tick}`);
+        if (!row) return;
+        row.classList.remove('done', 'active');
+        if (className) row.classList.add(className);
+        row.innerHTML = `<span>Tick ${tick}</span><span>${stateText}</span>`;
+      }
+
+      function resetUI() {
+        totalTicks = 0;
+        completedTicks = 0;
+        activeTick = 0;
+        output.textContent = '';
+        feed.innerHTML = '';
+        tickBoard.innerHTML = '';
+        scenarioLabel.textContent = 'Waiting for plan...';
+        updateProgress();
+      }
+
+      function handleEvent(event) {
+        if (event.type === 'plan_ready') {
+          totalTicks = Number(event.total_ticks || 0);
+          completedTicks = 0;
+          scenarioLabel.textContent = `${event.scenario_name} (${event.tick_unit})`;
+          buildTickBoard(totalTicks);
+          addFeedLine(`Plan ready: ${event.agents?.join(', ') || 'agents initialized'}`);
+          updateProgress();
+          return;
+        }
+
+        if (event.type === 'tick_started') {
+          activeTick = Number(event.tick || 0);
+          setTickState(activeTick, 'Running', 'active');
+          status.textContent = `Running tick ${activeTick} of ${event.total_ticks}`;
+          return;
+        }
+
+        if (event.type === 'tick_completed') {
+          const tick = Number(event.tick || 0);
+          completedTicks = Math.max(completedTicks, tick);
+          setTickState(tick, 'Complete', 'done');
+          if (activeTick && activeTick !== tick) {
+            setTickState(activeTick, 'Complete', 'done');
+          }
+          addFeedLine(`Tick ${tick} completed`);
+          updateProgress();
+          return;
+        }
+
+        if (event.type === 'checkpoint') {
+          addFeedLine(`Checkpoint t=${event.tick}: ${event.summary}`);
+          return;
+        }
+
+        if (event.type === 'simulation_completed') {
+          completedTicks = Number(event.total_ticks || completedTicks);
+          updateProgress();
+          status.textContent = 'Simulation completed.';
+          output.textContent = event.result || '';
+          return;
+        }
+
+        if (event.type === 'error') {
+          status.textContent = 'Simulation failed.';
+          output.textContent = event.message || 'Unknown error';
+        }
+      }
+
+      async function runSimulation() {
+        const prompt = promptInput.value.trim();
+        if (!prompt) {
+          status.textContent = 'Please enter a scenario prompt.';
+          return;
+        }
+
+        const body = { prompt };
+        const model = modelInput.value.trim();
+        const ticksRaw = ticksInput.value.trim();
+        if (model) body.model = model;
+        if (ticksRaw) body.ticks = Number(ticksRaw);
+
+        resetUI();
+        runBtn.disabled = true;
+        status.textContent = 'Connecting stream...';
+
+        try {
+          const res = await fetch('/simulate/stream', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.detail || 'Unable to start simulation stream.');
+          }
+
+          if (!res.body) {
+            throw new Error('Streaming not supported in this browser.');
+          }
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+            let boundary = buffer.indexOf('\n\n');
+
+            while (boundary !== -1) {
+              const rawEvent = buffer.slice(0, boundary);
+              buffer = buffer.slice(boundary + 2);
+
+              const lines = rawEvent.split('\n');
+              for (const line of lines) {
+                if (!line.startsWith('data: ')) continue;
+                try {
+                  const event = JSON.parse(line.slice(6));
+                  handleEvent(event);
+                } catch (e) {
+                  addFeedLine(`Stream parse warning: ${String(e)}`);
+                }
+              }
+
+              boundary = buffer.indexOf('\n\n');
+            }
+          }
+
+          if (!output.textContent.trim()) {
+            output.textContent = 'Stream ended without final report.';
+          }
+        } catch (err) {
+          status.textContent = 'Failed to run simulation.';
+          output.textContent = String(err);
+        } finally {
+          runBtn.disabled = false;
+        }
+      }
+
+      runBtn.addEventListener('click', runSimulation);
+      updateProgress();
+    </script>
+  </body>
+</html>
